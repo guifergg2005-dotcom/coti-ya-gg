@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Camera, Upload, Sparkles, Download, Share2, Code, RotateCcw, Check, AlertCircle, ArrowLeft, Image as ImageIcon, Trash2, MessageCircle, ChevronDown, ChevronUp
+  Camera, Upload, Sparkles, Download, Share2, Code, RotateCcw, Check, AlertCircle, ArrowLeft, Image as ImageIcon, Trash2, MessageCircle, ChevronDown, ChevronUp, Copy, ExternalLink
 } from 'lucide-react';
 import { DEFAULT_GATE_PROMPT_CONFIG, GATE_PROMPT_STORAGE_KEY } from '../config/gatePromptTemplates';
 import {
@@ -240,6 +240,49 @@ export default function GateVisualizer({ onBack, showToast }) {
       window.open(`https://wa.me/${fullPhone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
     } else {
       window.open(whatsappUrl(text), '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const handleCopyPromptForGeminiPro = async () => {
+    const text = variantPrompts[0]?.prompt || '';
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast?.('Prompt profesional copiado. Pégalo en Gemini Pro junto con la foto de la fachada y la muestra de color.', 'success');
+    } catch {
+      setShowJsonEditor(true);
+      showToast?.('Abre el cuadro de prompt abajo para copiarlo manualmente.', 'info');
+    }
+  };
+
+  const handleDownloadColorSwatch = () => {
+    const url = customColorRefImage || selectedColor?.swatchUrl;
+    if (!url) return;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `SERYVER_Panel_${(selectedColor?.id || 'color')}.jpeg`;
+    a.click();
+  };
+
+  const handleManualResultUpload = async (event) => {
+    const files = Array.from(event.target.files || []).slice(0, MAX_GENERATED_IMAGES);
+    event.target.value = '';
+    if (!files.length) return;
+    try {
+      const loaded = await Promise.all(
+        files.map(async (f, i) => ({
+          id: `manual_${Date.now()}_${i}`,
+          label: `Propuesta ${i + 1} · ${selectedColor?.label || 'Seccional'}`,
+          dataUrl: await compressImageFile(f, 1600, 0.92),
+          modelUsed: 'gemini-pro-manual'
+        }))
+      );
+      setGeneratedImages(loaded);
+      setErrorMessage('');
+      setStatusMessage(`Se cargaron ${loaded.length} propuestas listas para comparar y enviar por WhatsApp.`);
+      showToast?.('Propuestas cargadas. Ya puedes enviarlas por WhatsApp.', 'success');
+    } catch (err) {
+      setErrorMessage(err.message);
     }
   };
 
@@ -590,8 +633,51 @@ export default function GateVisualizer({ onBack, showToast }) {
                 className="w-full bg-slate-950 hover:bg-slate-800 disabled:bg-slate-300 text-white font-extrabold py-3.5 px-4 rounded-full shadow-md flex items-center justify-center gap-2 text-sm transition-transform duration-150 active:scale-[0.98]"
               >
                 <Sparkles size={17} className={generating ? 'animate-spin text-amber-400' : 'text-amber-400'} />
-                {generating ? 'Generando 2 Propuestas con Gemini…' : 'Generar 2 Propuestas Realistas (IA)'}
+                {generating ? 'Generando 2 Propuestas con IA…' : 'Generar 2 Propuestas Realistas (IA)'}
               </button>
+
+              {/* Modo Alternativo Gratis con tu suscripción de Gemini Pro */}
+              <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold text-indigo-950 uppercase tracking-wide">
+                    Usar con tu Gemini Pro (Sin costo API)
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200">
+                    Opción B
+                  </span>
+                </div>
+                <p className="text-[11px] text-indigo-900/80 leading-relaxed">
+                  Copia el prompt exacto, descarga la muestra de color y pégalos en tu app de <b>Gemini Pro</b> junto a la foto de la fachada. Luego sube aquí el resultado para enviarlo por WhatsApp.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyPromptForGeminiPro}
+                    className="py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                  >
+                    <Copy size={13} /> Copiar Prompt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadColorSwatch}
+                    className="py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                  >
+                    <Download size={13} /> Bajar Color
+                  </button>
+                  <a
+                    href="https://gemini.google.com/app"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                  >
+                    <ExternalLink size={13} /> Abrir Gemini Pro
+                  </a>
+                  <label className="cursor-pointer py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+                    <Upload size={13} /> Subir Fotos (1-2)
+                    <input type="file" accept="image/*" multiple className="hidden" onChange={handleManualResultUpload} />
+                  </label>
+                </div>
+              </div>
             </div>
           </div>
 

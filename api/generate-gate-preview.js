@@ -30,9 +30,15 @@ async function generateSingleImage({ apiKey, model, parts }) {
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const errMsg = payload?.error?.message || `Error HTTP ${response.status} al consultar Gemini.`;
-    const err = new Error(errMsg);
+    const rawMsg = payload?.error?.message || `Error HTTP ${response.status} al consultar Gemini.`;
+    const isFreeTierZero = response.status === 429 && /free_tier|limit:\s*0/i.test(rawMsg);
+    const err = new Error(
+      isFreeTierZero
+        ? 'Tu API Key de Google AI Studio está en Nivel Gratuito (limit: 0 para imágenes). Activa facturación (Tier 1) en aistudio.google.com, configura FAL_KEY de fal.ai, o usa el botón «Usar con mi Gemini Pro (Gratis)» debajo.'
+        : rawMsg
+    );
     err.status = response.status;
+    err.isQuotaBlock = isFreeTierZero;
     throw err;
   }
 
@@ -51,6 +57,36 @@ async function generateSingleImage({ apiKey, model, parts }) {
   };
 }
 
+async function generateFalKontextImage({ falKey, facadeDataUrl, prompt }) {
+  const response = await fetch('https://fal.run/fal-ai/flux-pro/kontext', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Key ${falKey}`
+    },
+    body: JSON.stringify({
+      prompt: prompt.slice(0, 4000),
+      image_url: facadeDataUrl,
+      output_format: 'jpeg',
+      safety_tolerance: '2'
+    })
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload?.detail || payload?.error || `Error HTTP ${response.status} al consultar fal.ai (FLUX Kontext).`);
+  }
+  const imgUrl = payload?.images?.[0]?.url;
+  if (!imgUrl) throw new Error('fal.ai no devolvió ninguna imagen.');
+  const imgResp = await fetch(imgUrl);
+  const buf = Buffer.from(await imgResp.arrayBuffer());
+  const mime = imgResp.headers.get('content-type') || 'image/jpeg';
+  return {
+    dataUrl: `data:${mime};base64,${buf.toString('base64')}`,
+    mimeType: mime,
+    note: ''
+  };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -64,8 +100,9 @@ export default async function handler(req, res) {
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return res.status(500).json({ error: 'Falta configurar GEMINI_API_KEY en el servidor Vercel.' });
+  const falKey = process.env.FAL_KEY;
+  if (!apiKey && !falKey) {
+    return res.status(500).json({ error: 'Falta configurar GEMINI_API_KEY o FAL_KEY en el servidor Vercel.' });
   }
 
   try {
@@ -95,23 +132,39 @@ export default async function handler(req, res) {
       : 'gemini-2.5-flash-image';
 
     const results = [];
-    let activeModel = preferredModel;
+    let activeModel = apiKey ? preferredModel : 'fal-ai/flux-pro/kontext';
 
     for (const variant of variants) {
-      const parts = [{ inlineData: facade }];
-      if (modelRef) parts.push({ inlineData: modelRef });
-      if (colorRef) parts.push({ inlineData: colorRef });
-      parts.push({ text: variant.prompt.slice(0, 6000) });
-
       let generated;
-      try {
-        generated = await generateSingleImage({ apiKey, model: activeModel, parts });
-      } catch (primaryErr) {
-        if (activeModel !== fallbackModel) {
-          activeModel = fallbackModel;
-          generated = await generateSingleImage({ apiKey, model: fallbackModel, parts });
-        } else {
-          throw primaryErr;
+      if (activeModel === 'fal-ai/flux-pro/kontext' && falKey) {
+        generated = await generateFalKontextImage({ falKey, facadeDataUrl: body.facadeImage, prompt: variant.prompt });
+      } else {
+        const parts = [{ inlineData: facade }];
+        if (modelRef) parts.push({ inlineData: modelRef });
+        if (colorRef) parts.push({ inlineData: colorRef });
+        parts.push({ text: variant.prompt.slice(0, 6000) });
+
+        try {
+          generated = await generateSingleImage({ apiKey, model: activeModel, parts });
+        } catch (primaryErr) {
+          if (activeModel !== fallbackModel) {
+            try {
+              activeModel = fallbackModel;
+              generated = await generateSingleImage({ apiKey, model: fallbackModel, parts });
+            } catch (fallbackErr) {
+              if (falKey) {
+                activeModel = 'fal-ai/flux-pro/kontext';
+                generated = await generateFalKontextImage({ falKey, facadeDataUrl: body.facadeImage, prompt: variant.prompt });
+              } else {
+                throw fallbackErr;
+              }
+            }
+          } else if (falKey) {
+            activeModel = 'fal-ai/flux-pro/kontext';
+            generated = await generateFalKontextImage({ falKey, facadeDataUrl: body.facadeImage, prompt: variant.prompt });
+          } else {
+            throw primaryErr;
+          }
         }
       }
 
@@ -132,7 +185,7 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     return res.status(500).json({
-      error: error?.message || 'Ocurrió un error al generar las imágenes con Gemini.'
+      error: error?.message || 'Ocurrió un error al generar las imágenes.'
     });
   }
 }
