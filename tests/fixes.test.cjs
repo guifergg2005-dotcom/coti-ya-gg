@@ -161,3 +161,26 @@ test('A14 hides unit prices, shows only editable table subtotal, and converts di
   assert.doesNotMatch(html, /class="price"/);
   assert.match(html, /<td class="subtotal" rowspan="2">780\.00<\/td>/);
 });
+test('A15 gate visualizer JSON prompt enforces strict facade preservation and max 2 images', () => {
+  const { DEFAULT_GATE_PROMPT_CONFIG } = load('src/config/gatePromptTemplates.js');
+  const { buildGateVariantPrompts, parsePromptConfigJson, buildWhatsappSummary, MAX_GENERATED_IMAGES } = load('src/utils/gatePromptBuilder.js');
+  assert.equal(MAX_GENERATED_IMAGES, 2);
+  const capped = parsePromptConfigJson({ ...DEFAULT_GATE_PROMPT_CONFIG, maxImages: 10 });
+  assert.equal(capped.maxImages, 2);
+  const variants = buildGateVariantPrompts(capped, {
+    gateTypeId: 'seccional',
+    colorId: 'caoba_liso',
+    widthMeters: '3.10',
+    heightMeters: '2.20',
+    extraIds: ['ventanas_superiores'],
+    hasModelRef: true,
+    hasColorRef: true
+  });
+  assert.equal(variants.length, 2);
+  assert.match(variants[0].prompt, /STRICT ARCHITECTURAL PRESERVATION/);
+  assert.match(variants[0].prompt, /3\.10 meters wide by 2\.20 meters high/);
+  assert.match(variants[0].prompt, /MULTI-IMAGE REFERENCE GUIDE/);
+  const msg = buildWhatsappSummary({ clientName: 'Allen', gateLabel: 'Portón Seccional', colorLabel: 'Caoba Liso', widthMeters: '3.10', heightMeters: '2.20' });
+  assert.match(msg, /SERYVER G&G/);
+  assert.match(msg, /3\.10 m ancho × 2\.20 m alto/);
+});
