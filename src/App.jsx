@@ -4,6 +4,7 @@ import IntroScreen from './components/IntroScreen';
 import LoginScreen from './components/LoginScreen';
 const PlatformHub = lazy(() => import('./components/PlatformHub'));
 const GateVisualizer = lazy(() => import('./components/GateVisualizer'));
+const TechnicalReportBuilder = lazy(() => import('./components/TechnicalReportBuilder'));
 const UserManagement = lazy(() => import('./components/UserManagement'));
 const Dashboard = lazy(() => import('./components/Dashboard'));
 const AnalyticsDashboard = lazy(() => import('./components/AnalyticsDashboard'));
@@ -110,7 +111,7 @@ export default function App() {
 
   if (!appData.isReady) return <div className="mobile-shell min-h-screen bg-slate-900 text-white p-6 flex flex-col items-center justify-center gap-4 text-center"><p>{appData.cloudError || "Cargando los datos de tu cuenta…"}</p><button className="border border-slate-600 px-4 py-2 rounded-lg" onClick={() => window.location.reload()}>Volver a intentar</button><button className="text-slate-300 underline" onClick={() => auth.handleLogout(setView)}>Cerrar sesión</button></div>;
 
-  const isStandaloneView = view === 'hub' || view === 'gate_visualizer';
+  const isStandaloneView = view === 'hub' || view === 'gate_visualizer' || view === 'technical_reports';
 
   if (isStandaloneView) {
     return (
@@ -126,10 +127,20 @@ export default function App() {
                   onOpenCotiYa={() => setView('dashboard')}
                   onStartQuote={cart.startNewQuote}
                   onOpenVisualizer={() => setView('gate_visualizer')}
+                  onOpenReports={() => setView('technical_reports')}
                   onLogout={logout}
                 />
               )}
               {view === 'gate_visualizer' && <GateVisualizer onBack={() => setView('hub')} showToast={showToast} />}
+              {view === 'technical_reports' && (
+                <TechnicalReportBuilder
+                  clients={appData.clients}
+                  history={appData.history}
+                  pdfConfig={appData.pdfConfig}
+                  onBack={() => setView('hub')}
+                  showToast={showToast}
+                />
+              )}
             </Suspense>
           </ErrorBoundary>
           <Toast message={toast.show ? toast.message : null} type={toast.type} onClose={() => setToast({ ...toast, show: false })} />

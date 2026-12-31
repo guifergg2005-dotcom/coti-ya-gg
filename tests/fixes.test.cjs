@@ -186,3 +186,19 @@ test('A15 gate visualizer JSON prompt enforces strict facade preservation and ma
   assert.match(msg, /SERYVER G&G/);
   assert.match(msg, /3\.10 m ancho × 2\.20 m alto/);
 });
+test('A16 technical report renders all 8 official SERYVER sections, dynamic extra photos, GPS overlay and escapes HTML', () => {
+  const { createBlankTechnicalReport } = load('src/config/technicalReportDefaults.js');
+  const { renderTechnicalReportDocument } = load('shared/technicalReportDocument.mjs');
+  const report = createBlankTechnicalReport('instalacion');
+  report.cliente.nombre = 'Familia Mendoza <script>x</script>';
+  report.imperfecciones.push({ id: 'h1', codigo: 'H-01', zona: 'Jamba derecha', imperfeccion: 'Fisura', nivel: 'Media', accion: 'Fijación en concreto sano' });
+  report.evidencias.push({ id: 'ev5', codigo: 'EV-05', etapa: 'Adicional', titulo: 'Detalle de Anclaje', fechaHora: '30/12/2026 16:15:00', gps: '4.9039° S, 80.6853° O', ubicacion: 'Sullana, Piura', descripcion: 'Perno de expansión verificado.', foto: 'data:image/png;base64,iVBORw0KGgo=' });
+  const { html } = renderTechnicalReportDocument({ report });
+  assert.match(html, /1\. DATOS DE LA EMPRESA/);
+  assert.match(html, /7\. CONTROL DE CALIDAD Y PRUEBAS OPERATIVAS/);
+  assert.match(html, /8\. OBSERVACIONES Y CONFORMIDAD DE ENTREGA/);
+  assert.match(html, /Santos Ysabel Godos Peña/);
+  assert.match(html, /EV-05/);
+  assert.match(html, /4\.9039° S, 80\.6853° O/);
+  assert.ok(!html.includes('<script>'));
+});

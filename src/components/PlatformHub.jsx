@@ -11,7 +11,7 @@ const PREVIEW_SWATCHES = [
   { name: 'Ébano Natural', src: './panel-colors/ebano-natural.jpeg' }
 ];
 
-export default function PlatformHub({ currentUser, saveStatus, onOpenCotiYa, onStartQuote, onOpenVisualizer, onLogout }) {
+export default function PlatformHub({ currentUser, saveStatus, onOpenCotiYa, onStartQuote, onOpenVisualizer, onOpenReports, onLogout }) {
   return (
     <div
       className="min-h-dvh text-slate-900 relative overflow-x-hidden"
@@ -258,22 +258,42 @@ export default function PlatformHub({ currentUser, saveStatus, onOpenCotiYa, onS
             </div>
           </div>
 
-          {/* TARJETA SECUNDARIA 3: INFORMES TÉCNICOS (6 columnas) */}
-          <div className="md:col-span-6 p-1.5 rounded-[1.75rem] bg-white/55 ring-1 ring-indigo-900/[0.06]">
-            <div className="h-full rounded-[calc(1.75rem-0.375rem)] bg-white/85 p-5 sm:p-6 flex items-start gap-4">
-              <div className="w-11 h-11 rounded-2xl bg-sky-50 text-[#066a9e] flex items-center justify-center shrink-0">
-                <ClipboardCheck size={20} strokeWidth={1.75} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-bold text-slate-800 text-base">Informes de Instalación y Mantenimiento</h3>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-50 text-[#066a9e] shrink-0">
-                    Fase 2
-                  </span>
+          {/* TARJETA ACTIVA 3: INFORMES TÉCNICOS PDF (6 columnas) */}
+          <div className="md:col-span-6 p-1.5 rounded-[1.75rem] bg-gradient-to-br from-[#066a9e]/18 via-sky-400/12 to-[#3bbaaf]/20 ring-1 ring-sky-900/[0.08]">
+            <div
+              onClick={onOpenReports}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onOpenReports?.(); }}
+              className="group h-full rounded-[calc(1.75rem-0.375rem)] bg-white/95 p-5 sm:p-6 flex flex-col justify-between gap-4 cursor-pointer transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.985] shadow-[0_8px_28px_rgba(6,106,158,0.08)]"
+            >
+              <div className="flex items-start gap-4">
+                <div className="w-11 h-11 rounded-2xl bg-sky-50 ring-1 ring-sky-200/80 text-[#066a9e] flex items-center justify-center shrink-0">
+                  <ClipboardCheck size={21} strokeWidth={1.75} />
                 </div>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
-                  Formulario rápido para técnicos con fotos y firma digital que genera un informe PDF oficial con logo, RUC y marca de agua.
-                </p>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-extrabold text-slate-900 text-base">Informes de Instalación y Mantenimiento</h3>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 shrink-0">
+                      Activo · Fase 2
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
+                    Formulario rápido de campo para técnicos con fotos (sello de hora/GPS), checklist, firma digital táctil y PDF oficial SERYVER.
+                  </p>
+                </div>
+              </div>
+              <div>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onOpenReports?.(); }}
+                  className="inline-flex items-center gap-3 rounded-full bg-[#066a9e] hover:bg-sky-800 text-white pl-4 pr-1.5 py-1.5 text-xs font-bold shadow-sm transition-transform duration-150 active:scale-[0.97]"
+                >
+                  <span>Abrir Informes Técnicos</span>
+                  <span className="w-7 h-7 rounded-full bg-white text-[#066a9e] flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                    <ArrowUpRight size={15} />
+                  </span>
+                </button>
               </div>
             </div>
           </div>
