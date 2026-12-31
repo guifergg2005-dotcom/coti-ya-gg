@@ -18,7 +18,7 @@ import Toast from './components/ui/Toast';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { isPosted } from './utils/business';
 import { 
-  Menu, Plus, Package, Cloud, CheckCircle, RefreshCw, X, HardDrive, Download, LogOut, Users, BarChart2, DollarSign, Briefcase, Shield, HardHat, Bell, LayoutGrid, Sparkles
+  Menu, Plus, Package, Cloud, CheckCircle, RefreshCw, X, HardDrive, Download, LogOut, Users, BarChart2, DollarSign, Briefcase, Shield, HardHat, Bell, ArrowLeft
 } from 'lucide-react';
 
 // Motores Extraídos (Hooks)
@@ -110,6 +110,34 @@ export default function App() {
 
   if (!appData.isReady) return <div className="mobile-shell min-h-screen bg-slate-900 text-white p-6 flex flex-col items-center justify-center gap-4 text-center"><p>{appData.cloudError || "Cargando los datos de tu cuenta…"}</p><button className="border border-slate-600 px-4 py-2 rounded-lg" onClick={() => window.location.reload()}>Volver a intentar</button><button className="text-slate-300 underline" onClick={() => auth.handleLogout(setView)}>Cerrar sesión</button></div>;
 
+  const isStandaloneView = view === 'hub' || view === 'gate_visualizer';
+
+  if (isStandaloneView) {
+    return (
+      <>
+        <InjectStyles />
+        <div className="mobile-shell min-h-dvh bg-[#F6F7F9] font-sans text-slate-900">
+          <ErrorBoundary key={view} onReset={() => setView('hub')}>
+            <Suspense fallback={<div className="min-h-dvh flex items-center justify-center text-sm text-slate-500">Cargando plataforma…</div>}>
+              {view === 'hub' && (
+                <PlatformHub
+                  currentUser={auth.currentUser}
+                  saveStatus={appData.saveStatus}
+                  onOpenCotiYa={() => setView('dashboard')}
+                  onStartQuote={cart.startNewQuote}
+                  onOpenVisualizer={() => setView('gate_visualizer')}
+                  onLogout={logout}
+                />
+              )}
+              {view === 'gate_visualizer' && <GateVisualizer onBack={() => setView('hub')} showToast={showToast} />}
+            </Suspense>
+          </ErrorBoundary>
+          <Toast message={toast.show ? toast.message : null} type={toast.type} onClose={() => setToast({ ...toast, show: false })} />
+        </div>
+      </>
+    );
+  }
+
   return (
     <><InjectStyles />
     {showFolderPrompt && (
@@ -130,14 +158,15 @@ export default function App() {
       </div>
     )}
 
+    {/* ===== INTERFAZ ORIGINAL EXCLUSIVA DE COTI YA® ===== */}
     <div className="mobile-shell min-h-screen bg-gray-50 print:bg-white font-sans text-gray-800 flex flex-col h-dvh print:h-auto overflow-hidden print:overflow-visible animate-fade-in print:block">
       <nav className="bg-slate-900 text-white px-3 py-2.5 md:p-3 shadow-lg flex-shrink-0 print:hidden z-50 relative">
         {appData.cloudError && <div className="bg-red-500 text-white text-[11px] text-center py-1 px-2 font-bold z-50 rounded mb-1.5">{appData.cloudError} <button className="underline mx-2" onClick={appData.retry}>Reintentar guardado</button><button className="underline" onClick={() => { exportDataFallback(); if (window.confirm("Se descargó una copia de tus datos. ¿Descartar los cambios pendientes y cargar la versión de la nube?")) { try { appData.discardPending(); } catch (e) { showToast(e.message, "error"); } } }}>Resolver con versión de la nube</button></div>}
         <div className="max-w-7xl mx-auto flex justify-between items-center gap-2">
-          <div className="flex items-center gap-2.5 cursor-pointer min-w-0" onClick={() => setView('hub')}>
+          <div className="flex items-center gap-2.5 cursor-pointer min-w-0" onClick={() => setView('dashboard')}>
             <div className="bg-cyan-600 p-2 rounded-lg shrink-0"><Package className="h-5 w-5 md:h-6 md:w-6 text-white" /></div>
             <div className="min-w-0">
-                <h1 className="text-lg md:text-xl font-bold tracking-tight leading-none text-cyan-50 truncate">SERYVER · Coti Ya&reg;</h1>
+                <h1 className="text-lg md:text-xl font-bold tracking-tight leading-none text-cyan-50 truncate">Coty Ya&reg;</h1>
                 <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                     <span className="text-[10px] bg-green-900/50 px-1.5 py-0.5 rounded text-green-300 border border-green-700 flex items-center gap-1"><Cloud size={8} /> Firebase</span>
                     <span className="text-[10px] text-gray-400 flex items-center gap-1 truncate">
@@ -146,19 +175,17 @@ export default function App() {
                 </div>
             </div>
           </div>
-          <div className="flex items-center gap-2 md:gap-2 shrink-0">
+          <div className="flex items-center gap-2 md:gap-3 shrink-0">
             <button onClick={() => setIsDrawerOpen(true)} aria-label="Abrir menú" className="md:hidden text-slate-200 hover:text-white p-2 rounded-lg bg-slate-800"><Menu size={22} /></button>
-            <div className="hidden md:flex gap-1 bg-slate-800 p-1 rounded-lg overflow-x-auto">
-              <NavButton active={view === 'hub'} onClick={() => setView('hub')} icon={<LayoutGrid size={15}/>}>Plataforma</NavButton>
-              <NavButton active={view === 'gate_visualizer'} onClick={() => setView('gate_visualizer')} icon={<Sparkles size={15}/>}>IA Portón</NavButton>
-              <NavButton active={view === 'dashboard'} onClick={() => setView('dashboard')} icon={<Users size={15}/>}>Ventas</NavButton>
-              {(auth.currentUser.role === 'admin' || auth.currentUser.permissions?.reports) && (<NavButton active={view === 'analytics'} onClick={() => setView('analytics')} icon={<BarChart2 size={15}/>}>Reportes</NavButton>)}
-              {(auth.currentUser.role === 'admin' || auth.currentUser.permissions?.accounting) && (<NavButton active={view === 'accounting'} onClick={() => setView('accounting')} icon={<DollarSign size={15}/>}>Caja</NavButton>)}
-              <NavButton active={view === 'work_orders'} onClick={() => setView('work_orders')} icon={<HardHat size={15}/>}>Obras</NavButton>
-              <NavButton active={view === 'reminders'} onClick={() => setView('reminders')} icon={<Bell size={15}/>}>Alertas</NavButton>
-              <NavButton active={view === 'creator'} onClick={cart.startNewQuote} icon={<Plus size={15}/>} highlight>Cotizar</NavButton>
-              <NavButton active={view === 'inventory'} onClick={() => setView('inventory')} icon={<Briefcase size={15}/>}>Inventario</NavButton>
-              {auth.currentUser.role === 'admin' && (<NavButton active={view === 'users'} onClick={() => setView('users')} icon={<Shield size={15}/>}>Usuarios</NavButton>)}
+            <div className="hidden md:flex gap-1 bg-slate-800 p-1 rounded-lg">
+              <NavButton active={view === 'dashboard'} onClick={() => setView('dashboard')} icon={<Users size={16}/>}>Ventas</NavButton>
+              {(auth.currentUser.role === 'admin' || auth.currentUser.permissions?.reports) && (<NavButton active={view === 'analytics'} onClick={() => setView('analytics')} icon={<BarChart2 size={16}/>}>Reportes</NavButton>)}
+              {(auth.currentUser.role === 'admin' || auth.currentUser.permissions?.accounting) && (<NavButton active={view === 'accounting'} onClick={() => setView('accounting')} icon={<DollarSign size={16}/>}>Caja</NavButton>)}
+              <NavButton active={view === 'work_orders'} onClick={() => setView('work_orders')} icon={<HardHat size={16}/>}>Obras</NavButton>
+              <NavButton active={view === 'reminders'} onClick={() => setView('reminders')} icon={<Bell size={16}/>}>Alertas</NavButton>
+              <NavButton active={view === 'creator'} onClick={cart.startNewQuote} icon={<Plus size={16}/>} highlight>Cotizar</NavButton>
+              <NavButton active={view === 'inventory'} onClick={() => setView('inventory')} icon={<Briefcase size={16}/>}>Inventario</NavButton>
+              {auth.currentUser.role === 'admin' && (<NavButton active={view === 'users'} onClick={() => setView('users')} icon={<Shield size={16}/>}>Usuarios</NavButton>)}
             </div>
             <button onClick={() => logout()} className="text-slate-400 hover:text-red-400 p-1.5 md:ml-1" title="Cerrar Sesión"><LogOut size={18} /></button>
           </div>
@@ -170,23 +197,21 @@ export default function App() {
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsDrawerOpen(false)}></div>
           <div className="relative w-72 max-w-[85vw] bg-slate-900 h-full flex flex-col shadow-2xl animate-fade-in-up">
             <div className="p-4 border-b border-slate-700 flex justify-between items-center">
-              <span className="font-bold text-white text-lg flex items-center gap-2"><LayoutGrid size={20} className="text-cyan-400"/> Plataforma SERYVER</span>
+              <span className="font-bold text-white text-lg flex items-center gap-2"><Package size={20} className="text-cyan-400"/> Menú Coti Ya®</span>
               <button onClick={() => setIsDrawerOpen(false)} aria-label="Cerrar menú" className="text-slate-400 hover:text-white p-1"><X size={20}/></button>
             </div>
             <div className="flex-1 overflow-y-auto py-4 flex flex-col gap-2 px-3">
-              <NavButton active={view === 'hub'} onClick={() => { setView('hub'); setIsDrawerOpen(false); }} icon={<LayoutGrid size={18}/>}>Inicio · Plataforma</NavButton>
-              <NavButton active={view === 'gate_visualizer'} onClick={() => { setView('gate_visualizer'); setIsDrawerOpen(false); }} icon={<Sparkles size={18}/>}>Visualizador IA Portón</NavButton>
-              <div className="border-t border-slate-700 my-1.5 pt-2 text-[10px] uppercase tracking-wider font-bold text-slate-500 px-2">Sistema Coti Ya®</div>
               <NavButton active={view === 'dashboard'} onClick={() => { setView('dashboard'); setIsDrawerOpen(false); }} icon={<Users size={18}/>}>Ventas</NavButton>
-              <NavButton active={view === 'creator'} onClick={() => { cart.startNewQuote(); setIsDrawerOpen(false); }} icon={<Plus size={18}/>} highlight>Cotizar</NavButton>
-              <NavButton active={view === 'work_orders'} onClick={() => { setView('work_orders'); setIsDrawerOpen(false); }} icon={<HardHat size={18}/>}>Obras</NavButton>
-              <NavButton active={view === 'inventory'} onClick={() => { setView('inventory'); setIsDrawerOpen(false); }} icon={<Briefcase size={18}/>}>Inventario</NavButton>
-              <NavButton active={view === 'reminders'} onClick={() => { setView('reminders'); setIsDrawerOpen(false); }} icon={<Bell size={18}/>}>Alertas</NavButton>
-              {(auth.currentUser.role === 'admin' || auth.currentUser.permissions?.accounting) && (<NavButton active={view === 'accounting'} onClick={() => { setView('accounting'); setIsDrawerOpen(false); }} icon={<DollarSign size={18}/>}>Caja</NavButton>)}
               {(auth.currentUser.role === 'admin' || auth.currentUser.permissions?.reports) && (<NavButton active={view === 'analytics'} onClick={() => { setView('analytics'); setIsDrawerOpen(false); }} icon={<BarChart2 size={18}/>}>Reportes</NavButton>)}
+              {(auth.currentUser.role === 'admin' || auth.currentUser.permissions?.accounting) && (<NavButton active={view === 'accounting'} onClick={() => { setView('accounting'); setIsDrawerOpen(false); }} icon={<DollarSign size={18}/>}>Caja</NavButton>)}
+              <NavButton active={view === 'work_orders'} onClick={() => { setView('work_orders'); setIsDrawerOpen(false); }} icon={<HardHat size={18}/>}>Obras</NavButton>
+              <NavButton active={view === 'reminders'} onClick={() => { setView('reminders'); setIsDrawerOpen(false); }} icon={<Bell size={18}/>}>Alertas</NavButton>
+              <NavButton active={view === 'creator'} onClick={() => { cart.startNewQuote(); setIsDrawerOpen(false); }} icon={<Plus size={18}/>} highlight>Cotizar</NavButton>
+              <NavButton active={view === 'inventory'} onClick={() => { setView('inventory'); setIsDrawerOpen(false); }} icon={<Briefcase size={18}/>}>Inventario</NavButton>
               {auth.currentUser.role === 'admin' && (<NavButton active={view === 'users'} onClick={() => { setView('users'); setIsDrawerOpen(false); }} icon={<Shield size={18}/>}>Usuarios</NavButton>)}
             </div>
             <div className="p-4 border-t border-slate-700 bg-slate-800/50 space-y-2.5">
+              <button onClick={() => { setView('hub'); setIsDrawerOpen(false); }} className="w-full bg-cyan-900/50 hover:bg-cyan-800/60 text-cyan-200 p-2.5 rounded-lg flex items-center justify-center gap-2 text-xs font-bold transition-colors border border-cyan-700/60"><ArrowLeft size={15}/> Volver al Hub SERYVER</button>
               <div>
                 <span className="block text-xs text-slate-400">Usuario Activo:</span>
                 <div className="font-bold text-white text-sm">{auth.currentUser.username} <span className="text-xs text-cyan-400 font-normal">[{auth.currentUser.role}]</span></div>
@@ -199,16 +224,7 @@ export default function App() {
       )}
 
       <main className={'view-' + view + ' flex-1 min-h-0 overflow-y-auto print:overflow-visible bg-gray-100 p-3 md:p-4 print:p-0 print:bg-white print:block'}>
-        <div className="max-w-7xl mx-auto h-full print:h-auto print:block"><ErrorBoundary key={view} onReset={() => setView('hub')}><Suspense fallback={<p className="p-6">Cargando pantalla…</p>}>
-            {view === 'hub' && (
-              <PlatformHub
-                currentUser={auth.currentUser}
-                onOpenCotiYa={() => setView('dashboard')}
-                onStartQuote={cart.startNewQuote}
-                onOpenVisualizer={() => setView('gate_visualizer')}
-              />
-            )}
-            {view === 'gate_visualizer' && <GateVisualizer onBack={() => setView('hub')} showToast={showToast} />}
+        <div className="max-w-7xl mx-auto h-full print:h-auto print:block"><ErrorBoundary key={view} onReset={() => setView('dashboard')}><Suspense fallback={<p className="p-6">Cargando pantalla…</p>}>
             {view === 'dashboard' && <Dashboard history={appData.history} clients={appData.clients} onNew={cart.startNewQuote} onLoad={(q) => { appData.setCurrentQuote(q); setView(isPosted(q) ? 'preview' : 'creator'); }} onDuplicate={cart.duplicateQuote} onStatusChange={cart.changeQuoteStatus} onDelete={cart.deleteQuote} onUpdateQuote={cart.updateQuoteDetails} />}
             {view === 'analytics' && <AnalyticsDashboard history={appData.history} transactions={appData.transactions} />}
             {view === 'accounting' && <AccountingManager transactions={appData.transactions} setTransactions={appData.setTransactions} />}
@@ -230,10 +246,6 @@ export default function App() {
       <Toast message={toast.show ? toast.message : null} type={toast.type} onClose={() => setToast({ ...toast, show: false })} />
 
       <div className="md:hidden bg-white border-t border-slate-200 grid grid-cols-5 shrink-0 mobile-bottom print:hidden z-40 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]" role="navigation" aria-label="Navegación móvil">
-        <button onClick={() => setView('hub')} className={`py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-[11px] ${view === 'hub' ? 'text-cyan-700 font-bold' : 'text-slate-600'}`}>
-          <LayoutGrid size={19} />
-          <span>Inicio</span>
-        </button>
         <button onClick={() => setView('dashboard')} className={`py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-[11px] ${view === 'dashboard' ? 'text-cyan-700 font-bold' : 'text-slate-600'}`}>
           <Users size={19} />
           <span>Ventas</span>
@@ -242,9 +254,13 @@ export default function App() {
           <Plus size={20} strokeWidth={2.5} />
           <span>Cotizar</span>
         </button>
-        <button onClick={() => setView('gate_visualizer')} className={`py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-[11px] ${view === 'gate_visualizer' ? 'text-amber-600 font-bold' : 'text-slate-600'}`}>
-          <Sparkles size={19} />
-          <span>IA Portón</span>
+        <button onClick={() => setView('work_orders')} className={`py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-[11px] ${view === 'work_orders' ? 'text-cyan-700 font-bold' : 'text-slate-600'}`}>
+          <HardHat size={19} />
+          <span>Obras</span>
+        </button>
+        <button onClick={() => setView('inventory')} className={`py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-[11px] ${view === 'inventory' ? 'text-cyan-700 font-bold' : 'text-slate-600'}`}>
+          <Briefcase size={19} />
+          <span>Inventario</span>
         </button>
         <button onClick={() => setIsDrawerOpen(true)} className="py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-slate-600">
           <Menu size={19} />
@@ -252,8 +268,14 @@ export default function App() {
         </button>
       </div>
 
-      <div className="hidden md:flex bg-white border-t p-2 text-xs text-gray-500 justify-between items-center print:hidden">
-          <span>Usuario: <b>{auth.currentUser.username}</b> [{auth.currentUser.role}]</span>
+      <div className="hidden md:flex bg-white border-t px-3 py-2 text-xs text-gray-500 justify-between items-center print:hidden">
+          <div className="flex items-center gap-3">
+            <button onClick={() => setView('hub')} className="flex items-center gap-1 text-slate-600 hover:text-cyan-700 font-semibold transition-colors">
+              <ArrowLeft size={13} /> Hub SERYVER
+            </button>
+            <span className="text-gray-300">|</span>
+            <span>Usuario: <b>{auth.currentUser.username}</b> [{auth.currentUser.role}]</span>
+          </div>
           <button onClick={exportData} className="flex items-center gap-1 hover:text-blue-600 transition-colors"><Download size={12} /> Copia de Seguridad Manual</button>
       </div>
     </div>

@@ -40,11 +40,11 @@ export function buildGateVariantPrompts(configInput, selections) {
 
   const referenceInstructions = [];
   if (hasModelRef && hasColorRef) {
-    referenceInstructions.push('MULTI-IMAGE REFERENCE GUIDE: Image 1 is the client house facade to preserve. Image 2 is the SERYVER gate model reference (copy its exact structural design and panel geometry). Image 3 is the exact panel color/texture swatch (match its exact color tone and surface texture).');
+    referenceInstructions.push('MULTI-IMAGE REFERENCE GUIDE: Image 1 is the client house facade to preserve. Image 2 is the SERYVER sectional door model reference (copy its exact panel layout). Image 3 is the real SERYVER sectional panel color & wood-grain sample — copy ONLY the panel color tone and horizontal wood grain from inside the sample panel (strictly ignore any grass, floor, wall, or metal edge clips visible around the sample in Image 3).');
   } else if (hasModelRef) {
-    referenceInstructions.push('MULTI-IMAGE REFERENCE GUIDE: Image 1 is the client house facade to preserve. Image 2 is the SERYVER gate model reference — replicate its exact structural design and panel layout inside the opening of Image 1.');
+    referenceInstructions.push('MULTI-IMAGE REFERENCE GUIDE: Image 1 is the client house facade to preserve. Image 2 is the SERYVER sectional door model reference — replicate its exact structural design and panel layout inside the garage opening of Image 1.');
   } else if (hasColorRef) {
-    referenceInstructions.push('MULTI-IMAGE REFERENCE GUIDE: Image 1 is the client house facade to preserve. Image 2 is the exact sectional panel color/texture swatch — apply this exact color and texture to the new gate installed in Image 1.');
+    referenceInstructions.push('MULTI-IMAGE REFERENCE GUIDE: Image 1 is the client house facade to preserve. Image 2 is the real SERYVER sectional panel color & wood-grain sample — apply this exact color tone, surface finish, and horizontal wood grain to the sectional garage door installed inside the opening of Image 1 (strictly ignore any grass, floor, wall, or silver side edge clips visible around the sample in Image 2).');
   }
 
   const variants = (config.variants || DEFAULT_GATE_PROMPT_CONFIG.variants).slice(0, MAX_GENERATED_IMAGES);
@@ -118,5 +118,25 @@ export function compressImageFile(file, maxDim = 1280, quality = 0.85) {
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
+  });
+}
+
+export function loadImageUrlAsDataUrl(url, maxDim = 768, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onerror = () => reject(new Error('No se pudo cargar la imagen de muestra de color.'));
+    img.onload = () => {
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const width = Math.max(1, Math.round((img.width || 1) * scale));
+      const height = Math.max(1, Math.round((img.height || 1) * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.src = url;
   });
 }

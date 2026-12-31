@@ -168,15 +168,17 @@ test('A15 gate visualizer JSON prompt enforces strict facade preservation and ma
   const capped = parsePromptConfigJson({ ...DEFAULT_GATE_PROMPT_CONFIG, maxImages: 10 });
   assert.equal(capped.maxImages, 2);
   const variants = buildGateVariantPrompts(capped, {
-    gateTypeId: 'seccional',
+    gateTypeId: 'seccional_liso',
     colorId: 'caoba_liso',
     widthMeters: '3.10',
     heightMeters: '2.20',
-    extraIds: ['ventanas_superiores'],
+    extraIds: ['iluminacion_led'],
     hasModelRef: true,
     hasColorRef: true
   });
   assert.equal(variants.length, 2);
+  assert.equal(DEFAULT_GATE_PROMPT_CONFIG.panelColors.length, 11);
+  assert.ok(DEFAULT_GATE_PROMPT_CONFIG.panelColors.every(c => c.swatchUrl && c.swatchUrl.startsWith('./panel-colors/')));
   assert.match(variants[0].prompt, /STRICT ARCHITECTURAL PRESERVATION/);
   assert.match(variants[0].prompt, /3\.10 meters wide by 2\.20 meters high/);
   assert.match(variants[0].prompt, /MULTI-IMAGE REFERENCE GUIDE/);

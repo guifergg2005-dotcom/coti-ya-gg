@@ -17,6 +17,7 @@ app.on('browser-window-created',(_event,win)=>{
   const submit=async(user,password)=>js(`(()=>{const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;for(const [selector,value] of ${JSON.stringify([['input[autocomplete=username]',user],['input[type=password]',password]])}){const el=document.querySelector(selector);set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));}document.querySelector('form').requestSubmit();})()`);
   await submit('invalid-user','incorrect');await waitFor('document.querySelector("[role=alert]")?.innerText.includes("incorrectos")');log('invalid credentials rejected');
   await submit('SERYVER-admin','FamSeryver2026');await waitFor('document.body.innerText.includes("Sincronizado")',60000);log('administrator authenticated and cloud data loaded');
+  await js(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Abrir Coti Ya'));if(b)b.click();})()`);await waitFor('!!document.querySelector("nav")',15000);
   for(const label of ['Reportes','Caja','Obras','Alertas','Inventario','Usuarios','Ventas']){
    await js(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===${JSON.stringify(label)});if(!b)throw Error('Missing navigation');b.click();})()`);await new Promise(r=>setTimeout(r,300));assert.equal(await js('!!document.querySelector("nav")'),true);log('view '+label);
   }
