@@ -248,11 +248,98 @@ export default function GateVisualizer({ onBack, showToast }) {
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
-      showToast?.('Prompt profesional copiado. Pégalo en Gemini Pro junto con la foto de la fachada y la muestra de color.', 'success');
+      showToast?.('Prompt profesional copiado al portapapeles.', 'success');
     } catch {
       setShowJsonEditor(true);
       showToast?.('Abre el cuadro de prompt abajo para copiarlo manualmente.', 'info');
     }
+  };
+
+  const buildInternalWhatsAppPackText = () => {
+    const extrasLabels = (promptConfig.extras || [])
+      .filter(ex => extraIds.includes(ex.id))
+      .map(ex => ex.label);
+    const promptText = variantPrompts[0]?.prompt || '';
+    const lines = [
+      '*SERYVER · PACK PARA CREAR EN GEMINI PRO*',
+      clientName ? `• *Cliente:* ${clientName.trim()}` : null,
+      clientPhone ? `• *WhatsApp Cliente:* ${clientPhone.trim()}` : null,
+      `• *Modelo:* ${selectedGate?.label || 'Puerta Seccional'}`,
+      `• *Color Panel:* ${selectedColor?.label || 'Personalizado'}`,
+      (widthMeters && heightMeters) ? `• *Medidas:* ${widthMeters} m ancho × ${heightMeters} m alto` : null,
+      extrasLabels.length ? `• *Extras:* ${extrasLabels.join(', ')}` : null,
+      customNote.trim() ? `• *Nota:* ${customNote.trim()}` : null,
+      '',
+      '*--- COPIA Y PEGA ESTE PROMPT EN GEMINI PRO ---*',
+      promptText
+    ].filter(x => x !== null);
+    return lines.join('\n');
+  };
+
+  const handleSendAllToMyWhatsApp = async () => {
+    const packText = buildInternalWhatsAppPackText();
+    const safeClient = (clientName || 'Cliente').replace(/[^a-zA-Z0-9_-]/g, '_');
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(packText).catch(() => {});
+      }
+
+      // Preparar todas las imágenes (fachada + muestra real de color + modelo extra si hay)
+      const filesToSend = [];
+      const downloads = [];
+
+      if (facadeImage) {
+        const name = `1_Fachada_${safeClient}.jpg`;
+        filesToSend.push(await dataUrlToFile(facadeImage, name));
+        downloads.push({ url: facadeImage, name });
+      }
+
+      const colorSrc = customColorRefImage || selectedColor?.swatchUrl;
+      if (colorSrc) {
+        const name = `2_Color_Panel_${selectedColor?.id || 'muestra'}.jpeg`;
+        const colorDataUrl = colorSrc.startsWith('data:')
+          ? colorSrc
+          : await loadImageUrlAsDataUrl(colorSrc, 1024, 0.9);
+        filesToSend.push(await dataUrlToFile(colorDataUrl, name));
+        downloads.push({ url: colorDataUrl, name });
+      }
+
+      if (modelRefImage) {
+        const name = `3_Modelo_Referencia_${safeClient}.jpg`;
+        filesToSend.push(await dataUrlToFile(modelRefImage, name));
+        downloads.push({ url: modelRefImage, name });
+      }
+
+      // En celular con soporte nativo de archivos: comparte las fotos + texto directo a WhatsApp
+      if (filesToSend.length > 0 && navigator.share && navigator.canShare && navigator.canShare({ files: filesToSend })) {
+        await navigator.share({
+          title: `Pack IA SERYVER · ${clientName || 'Proyecto'}`,
+          text: packText,
+          files: filesToSend
+        });
+        showToast?.('Pack enviado. El texto y prompt también quedaron copiados por si deseas pegarlos.', 'success');
+        return;
+      }
+
+      // En PC / navegador sin share de archivos: descarga las fotos y abre WhatsApp directo al 902874946
+      downloads.forEach(({ url, name }) => {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.click();
+      });
+      window.open(`https://wa.me/51902874946?text=${encodeURIComponent(packText)}`, '_blank', 'noopener,noreferrer');
+      showToast?.('Se descargaron las fotos y se abrió el WhatsApp 902 874 946 con el prompt listo. Solo arrastra las fotos al chat.', 'success');
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        window.open(`https://wa.me/51902874946?text=${encodeURIComponent(packText)}`, '_blank', 'noopener,noreferrer');
+      }
+    }
+  };
+
+  const handleOpenMyWhatsAppDirect = () => {
+    const packText = buildInternalWhatsAppPackText();
+    window.open(`https://wa.me/51902874946?text=${encodeURIComponent(packText)}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleDownloadColorSwatch = () => {
@@ -626,46 +713,53 @@ export default function GateVisualizer({ onBack, showToast }) {
                 </div>
               </div>
 
-              {/* MODO PRINCIPAL: Usar con tu suscripción de Gemini Pro ($0 extra) */}
-              <div className="bg-gradient-to-br from-indigo-50 via-blue-50 to-violet-50 border-2 border-indigo-200 rounded-2xl p-4 space-y-3 shadow-sm">
+              {/* MODO PRINCIPAL: Enviar Todo al WhatsApp 902 874 946 para crear en Gemini Pro */}
+              <div className="bg-gradient-to-br from-emerald-50 via-teal-50 to-indigo-50 border-2 border-emerald-300/80 rounded-2xl p-4 space-y-3 shadow-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-indigo-950 uppercase tracking-wide flex items-center gap-1.5">
-                    <Sparkles size={15} className="text-indigo-600" /> Generar con tu Gemini Pro
+                  <span className="text-xs font-extrabold text-emerald-950 uppercase tracking-wide flex items-center gap-1.5">
+                    <MessageCircle size={15} className="text-emerald-600" /> Enviar Pack a mi WhatsApp (902 874 946)
                   </span>
-                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    $0 extra · Activo
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white text-emerald-700 border border-emerald-200">
+                    Opción B · $0 extra
                   </span>
                 </div>
-                <ol className="text-[11px] text-indigo-950/80 space-y-1 list-decimal list-inside leading-relaxed">
-                  <li>Toca <b>1. Copiar Prompt</b> y <b>2. Bajar Color</b> (muestra real con vetas).</li>
-                  <li>Abre <b>Gemini Pro</b>, adjunta la foto de la fachada + el color y pega el prompt.</li>
-                  <li>Sube aquí las <b>1 o 2 fotos</b> generadas para comparar y enviar por WhatsApp.</li>
-                </ol>
-                <div className="grid grid-cols-2 gap-2 pt-1">
+                <p className="text-[11px] text-slate-700 leading-relaxed">
+                  Envía la <b>foto de fachada + muestra real de color + medidas + prompt listo</b> directo a tu WhatsApp <b>902 874 946</b> para generarlo en tu celular con Gemini Pro.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={handleSendAllToMyWhatsApp}
+                  className="w-full py-3 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition-transform"
+                >
+                  <Share2 size={17} /> Enviar Fotos + Prompt a 902 874 946
+                </button>
+
+                <div className="grid grid-cols-2 gap-2 pt-0.5">
                   <button
                     type="button"
-                    onClick={handleCopyPromptForGeminiPro}
-                    className="py-2.5 px-3 rounded-xl bg-white hover:bg-indigo-100 text-indigo-950 border border-indigo-200 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
+                    onClick={handleOpenMyWhatsAppDirect}
+                    className="py-2 px-3 rounded-xl bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
                   >
-                    <Copy size={14} /> 1. Copiar Prompt
+                    <MessageCircle size={13} /> Abrir Chat 902874946
                   </button>
                   <button
                     type="button"
-                    onClick={handleDownloadColorSwatch}
-                    className="py-2.5 px-3 rounded-xl bg-white hover:bg-indigo-100 text-indigo-950 border border-indigo-200 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
+                    onClick={handleCopyPromptForGeminiPro}
+                    className="py-2 px-3 rounded-xl bg-white hover:bg-indigo-50 text-indigo-900 border border-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
                   >
-                    <Download size={14} /> 2. Bajar Color
+                    <Copy size={13} /> Copiar Solo Prompt
                   </button>
                   <a
                     href="https://gemini.google.com/app"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
+                    className="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
                   >
-                    <ExternalLink size={14} /> 3. Abrir Gemini Pro
+                    <ExternalLink size={13} /> Abrir Gemini Pro
                   </a>
-                  <label className="cursor-pointer py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform">
-                    <Upload size={14} /> 4. Subir Fotos (1-2)
+                  <label className="cursor-pointer py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+                    <Upload size={13} /> Subir Fotos (1-2)
                     <input type="file" accept="image/*" multiple className="hidden" onChange={handleManualResultUpload} />
                   </label>
                 </div>
