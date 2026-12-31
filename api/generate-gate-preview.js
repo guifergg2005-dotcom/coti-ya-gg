@@ -73,7 +73,11 @@ async function generateFalKontextImage({ falKey, facadeDataUrl, prompt }) {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(payload?.detail || payload?.error || `Error HTTP ${response.status} al consultar fal.ai (FLUX Kontext).`);
+    const rawDetail = String(payload?.detail || payload?.error || `Error HTTP ${response.status} al consultar fal.ai.`);
+    if (/exhausted balance|locked/i.test(rawDetail)) {
+      throw new Error('Tu cuenta de fal.ai no tiene saldo cargado todavía (requiere recarga en fal.ai/dashboard/billing). Usa el modo «Gemini Pro (Sin costo extra)» que ya tienes incluido con tu suscripción.');
+    }
+    throw new Error(rawDetail);
   }
   const imgUrl = payload?.images?.[0]?.url;
   if (!imgUrl) throw new Error('fal.ai no devolvió ninguna imagen.');

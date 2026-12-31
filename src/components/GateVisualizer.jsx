@@ -626,58 +626,61 @@ export default function GateVisualizer({ onBack, showToast }) {
                 </div>
               </div>
 
-              <button
-                type="button"
-                disabled={generating || !facadeImage}
-                onClick={handleGenerate}
-                className="w-full bg-slate-950 hover:bg-slate-800 disabled:bg-slate-300 text-white font-extrabold py-3.5 px-4 rounded-full shadow-md flex items-center justify-center gap-2 text-sm transition-transform duration-150 active:scale-[0.98]"
-              >
-                <Sparkles size={17} className={generating ? 'animate-spin text-amber-400' : 'text-amber-400'} />
-                {generating ? 'Generando 2 Propuestas con IA…' : 'Generar 2 Propuestas Realistas (IA)'}
-              </button>
-
-              {/* Modo Alternativo Gratis con tu suscripción de Gemini Pro */}
-              <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-3.5 space-y-2.5">
+              {/* MODO PRINCIPAL: Usar con tu suscripción de Gemini Pro ($0 extra) */}
+              <div className="bg-gradient-to-br from-indigo-50 via-blue-50 to-violet-50 border-2 border-indigo-200 rounded-2xl p-4 space-y-3 shadow-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-extrabold text-indigo-950 uppercase tracking-wide">
-                    Usar con tu Gemini Pro (Sin costo API)
+                  <span className="text-xs font-extrabold text-indigo-950 uppercase tracking-wide flex items-center gap-1.5">
+                    <Sparkles size={15} className="text-indigo-600" /> Generar con tu Gemini Pro
                   </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200">
-                    Opción B
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    $0 extra · Activo
                   </span>
                 </div>
-                <p className="text-[11px] text-indigo-900/80 leading-relaxed">
-                  Copia el prompt exacto, descarga la muestra de color y pégalos en tu app de <b>Gemini Pro</b> junto a la foto de la fachada. Luego sube aquí el resultado para enviarlo por WhatsApp.
-                </p>
-                <div className="grid grid-cols-2 gap-2">
+                <ol className="text-[11px] text-indigo-950/80 space-y-1 list-decimal list-inside leading-relaxed">
+                  <li>Toca <b>1. Copiar Prompt</b> y <b>2. Bajar Color</b> (muestra real con vetas).</li>
+                  <li>Abre <b>Gemini Pro</b>, adjunta la foto de la fachada + el color y pega el prompt.</li>
+                  <li>Sube aquí las <b>1 o 2 fotos</b> generadas para comparar y enviar por WhatsApp.</li>
+                </ol>
+                <div className="grid grid-cols-2 gap-2 pt-1">
                   <button
                     type="button"
                     onClick={handleCopyPromptForGeminiPro}
-                    className="py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                    className="py-2.5 px-3 rounded-xl bg-white hover:bg-indigo-100 text-indigo-950 border border-indigo-200 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
                   >
-                    <Copy size={13} /> Copiar Prompt
+                    <Copy size={14} /> 1. Copiar Prompt
                   </button>
                   <button
                     type="button"
                     onClick={handleDownloadColorSwatch}
-                    className="py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                    className="py-2.5 px-3 rounded-xl bg-white hover:bg-indigo-100 text-indigo-950 border border-indigo-200 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
                   >
-                    <Download size={13} /> Bajar Color
+                    <Download size={14} /> 2. Bajar Color
                   </button>
                   <a
                     href="https://gemini.google.com/app"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+                    className="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
                   >
-                    <ExternalLink size={13} /> Abrir Gemini Pro
+                    <ExternalLink size={14} /> 3. Abrir Gemini Pro
                   </a>
-                  <label className="cursor-pointer py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
-                    <Upload size={13} /> Subir Fotos (1-2)
+                  <label className="cursor-pointer py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform">
+                    <Upload size={14} /> 4. Subir Fotos (1-2)
                     <input type="file" accept="image/*" multiple className="hidden" onChange={handleManualResultUpload} />
                   </label>
                 </div>
               </div>
+
+              {/* Generación automática por API (para cuando se active saldo en Google AI Studio o fal.ai) */}
+              <button
+                type="button"
+                disabled={generating || !facadeImage}
+                onClick={handleGenerate}
+                className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white font-bold py-2.5 px-4 rounded-full flex items-center justify-center gap-2 text-xs transition-transform duration-150 active:scale-[0.98]"
+              >
+                <Sparkles size={15} className={generating ? 'animate-spin text-amber-400' : 'text-amber-400'} />
+                {generating ? 'Generando 2 Propuestas por API…' : 'Generar Automático por API (requiere saldo en AI Studio / fal.ai)'}
+              </button>
             </div>
           </div>
 
