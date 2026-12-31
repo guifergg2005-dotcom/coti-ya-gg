@@ -202,3 +202,17 @@ test('A16 technical report renders all 8 official SERYVER sections, dynamic extr
   assert.match(html, /4\.9039° S, 80\.6853° O/);
   assert.ok(!html.includes('<script>'));
 });
+test('A17 web CMS defaults and merge preserve SERYVER structure, products, FAQs and advisor knowledge base', () => {
+  const { DEFAULT_WEB_CMS, mergeWebCmsConfig } = load('src/config/webCmsDefaults.js');
+  assert.equal(DEFAULT_WEB_CMS.products.length, 4);
+  assert.ok(DEFAULT_WEB_CMS.advisor.knowledgeBase.length >= 6);
+  const merged = mergeWebCmsConfig({
+    hero: { titleHighlight: 'Piura 2026' },
+    site: { soporteDisplay: '902 874 946' }
+  });
+  assert.equal(merged.hero.titleHighlight, 'Piura 2026');
+  assert.equal(merged.hero.titleStart, DEFAULT_WEB_CMS.hero.titleStart);
+  assert.equal(merged.products.length, 4);
+  assert.equal(merged.advisor.knowledgeBase.length, DEFAULT_WEB_CMS.advisor.knowledgeBase.length);
+  assert.ok(merged.advisor.knowledgeBase.every(g => Object.prototype.hasOwnProperty.call(g, 'videoUrl')));
+});

@@ -11,7 +11,7 @@ const PREVIEW_SWATCHES = [
   { name: 'Ébano Natural', src: './panel-colors/ebano-natural.jpeg' }
 ];
 
-export default function PlatformHub({ currentUser, saveStatus, onOpenCotiYa, onStartQuote, onOpenVisualizer, onOpenReports, onLogout }) {
+export default function PlatformHub({ currentUser, saveStatus, onOpenCotiYa, onStartQuote, onOpenVisualizer, onOpenReports, onOpenWebCms, onLogout }) {
   return (
     <div
       className="min-h-dvh text-slate-900 relative overflow-x-hidden"
@@ -283,29 +283,48 @@ export default function PlatformHub({ currentUser, saveStatus, onOpenCotiYa, onS
             </div>
           </div>
 
-          {/* MÓDULO 4: PRÓXIMA FASE 3 Y 4 — Gestor Web, Tutoriales y Asesor IA (5 cols) */}
-          <div className="lg:col-span-5 p-1.5 rounded-[2rem] bg-white/55 ring-1 ring-indigo-950/[0.07]">
-            <div className="h-full rounded-[calc(2rem-0.375rem)] bg-white/80 p-6 flex flex-col justify-between gap-4">
-              <div className="space-y-3">
+          {/* MÓDULO 4: GESTOR WEB & ASESOR IA — Estilo Editorial Magenta/Índigo (5 cols) */}
+          <div className="lg:col-span-5 p-1.5 rounded-[2rem] bg-gradient-to-br from-[#d80f92]/25 via-indigo-400/20 to-[#066a9e]/25 ring-1 ring-fuchsia-900/[0.12]">
+            <div
+              onClick={onOpenWebCms}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onOpenWebCms?.(); }}
+              className="group relative h-full rounded-[calc(2rem-0.375rem)] text-white p-6 flex flex-col justify-between gap-5 overflow-hidden cursor-pointer transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.985] shadow-[0_18px_40px_rgba(109,40,217,0.18)]"
+              style={{ background: 'linear-gradient(145deg, #2e1065 0%, #5b21b6 52%, #a21caf 100%)' }}
+            >
+              <div aria-hidden="true" className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full opacity-35" style={{ background: 'radial-gradient(circle, #f472b6 0%, transparent 70%)' }} />
+
+              <div className="relative z-10 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-[#6d28d9] flex items-center justify-center">
+                  <div className="w-11 h-11 rounded-2xl bg-white/15 ring-1 ring-white/20 text-white flex items-center justify-center">
                     <Globe size={20} strokeWidth={1.75} />
                   </div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 text-[#6d28d9] border border-indigo-200">
-                    Próxima Fase 3 y 4
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/15 text-fuchsia-100 ring-1 ring-white/25">
+                    <Sparkles size={11} /> Nuevo · Fase 3
                   </span>
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-slate-900 text-lg">
-                    Gestor Web, Tutoriales y Asesor IA
+                  <h3 className="font-extrabold text-white text-xl tracking-tight">
+                    Gestor Web &amp; Asesor IA
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
-                    Panel estilo WordPress para editar tu web <b>SERYVER-PIURA-DEV</b>, tutoriales de fallas comunes con asesor inteligente y personajes animados.
+                  <p className="text-xs sm:text-sm text-fuchsia-100/90 mt-1.5 leading-relaxed">
+                    Panel estilo WordPress para editar tu web <b>SERYVER-PIURA</b> en vivo y entrenar el <b>Asesor Técnico IA</b> con derivación a WhatsApp.
                   </p>
                 </div>
               </div>
-              <div className="text-[11px] font-semibold text-slate-400 pt-2 border-t border-slate-200/70">
-                Listo para iniciar en la siguiente fase
+
+              <div className="relative z-10 pt-2">
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onOpenWebCms?.(); }}
+                  className="inline-flex items-center gap-3 rounded-full bg-white text-slate-950 pl-5 pr-1.5 py-1.5 text-sm font-bold shadow-sm transition-transform duration-150 active:scale-[0.97]"
+                >
+                  <span>Abrir Gestor Web</span>
+                  <span className="w-8 h-8 rounded-full bg-[#6d28d9] text-white flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                    <ArrowUpRight size={16} />
+                  </span>
+                </button>
               </div>
             </div>
           </div>

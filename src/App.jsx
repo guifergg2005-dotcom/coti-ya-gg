@@ -5,6 +5,7 @@ import LoginScreen from './components/LoginScreen';
 const PlatformHub = lazy(() => import('./components/PlatformHub'));
 const GateVisualizer = lazy(() => import('./components/GateVisualizer'));
 const TechnicalReportBuilder = lazy(() => import('./components/TechnicalReportBuilder'));
+const WebCmsManager = lazy(() => import('./components/WebCmsManager'));
 const UserManagement = lazy(() => import('./components/UserManagement'));
 const Dashboard = lazy(() => import('./components/Dashboard'));
 const AnalyticsDashboard = lazy(() => import('./components/AnalyticsDashboard'));
@@ -111,7 +112,7 @@ export default function App() {
 
   if (!appData.isReady) return <div className="mobile-shell min-h-screen bg-slate-900 text-white p-6 flex flex-col items-center justify-center gap-4 text-center"><p>{appData.cloudError || "Cargando los datos de tu cuenta…"}</p><button className="border border-slate-600 px-4 py-2 rounded-lg" onClick={() => window.location.reload()}>Volver a intentar</button><button className="text-slate-300 underline" onClick={() => auth.handleLogout(setView)}>Cerrar sesión</button></div>;
 
-  const isStandaloneView = view === 'hub' || view === 'gate_visualizer' || view === 'technical_reports';
+  const isStandaloneView = view === 'hub' || view === 'gate_visualizer' || view === 'technical_reports' || view === 'web_cms';
 
   if (isStandaloneView) {
     return (
@@ -128,6 +129,7 @@ export default function App() {
                   onStartQuote={cart.startNewQuote}
                   onOpenVisualizer={() => setView('gate_visualizer')}
                   onOpenReports={() => setView('technical_reports')}
+                  onOpenWebCms={() => setView('web_cms')}
                   onLogout={logout}
                 />
               )}
@@ -137,6 +139,13 @@ export default function App() {
                   clients={appData.clients}
                   history={appData.history}
                   pdfConfig={appData.pdfConfig}
+                  onBack={() => setView('hub')}
+                  showToast={showToast}
+                />
+              )}
+              {view === 'web_cms' && (
+                <WebCmsManager
+                  currentUser={auth.currentUser}
                   onBack={() => setView('hub')}
                   showToast={showToast}
                 />
