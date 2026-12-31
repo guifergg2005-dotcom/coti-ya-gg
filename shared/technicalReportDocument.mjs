@@ -1,38 +1,11 @@
 import { REPORT_TYPES } from '../src/config/technicalReportDefaults';
+import { SERYVER_FULL_LOGO_DATA_URL, SERYVER_ISOTIPO_DATA_URL } from './brandAssets.mjs';
 
 const escapeHtml = value =>
   String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const safeImage = value =>
   typeof value === 'string' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(value) ? value : '';
-
-const LEFT_LOGO_SVG = `<svg class="brand-svg" viewBox="0 0 220 76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <g transform="translate(72, 2)">
-    <path d="M8 8 H46 L58 18 H8 Z" fill="#e07a1b"/>
-    <path d="M8 21 H42 L54 31 H20 L8 21 Z" fill="#e07a1b"/>
-    <path d="M8 24 L20 33 V42 H8 Z" fill="#e07a1b"/>
-  </g>
-  <text x="110" y="57" text-anchor="middle" font-family="Calibri, Arial, sans-serif" font-size="22" font-weight="900" fill="#1e3a5f" letter-spacing="2.5">SERYVER</text>
-  <text x="110" y="70" text-anchor="middle" font-family="Calibri, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#475569" letter-spacing="2.5">G &amp; G  S.A.C</text>
-</svg>`;
-
-const RIGHT_ICON_SVG = `<svg class="right-icon-svg" viewBox="0 0 70 50" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <g opacity="0.55">
-    <path d="M12 6 H50 L62 16 H12 Z" fill="#c7956d"/>
-    <path d="M12 20 H46 L58 30 H24 L12 20 Z" fill="#c7956d"/>
-    <path d="M12 24 L24 34 V44 H12 Z" fill="#c7956d"/>
-  </g>
-</svg>`;
-
-const WATERMARK_SVG = `<svg class="watermark-svg" viewBox="0 0 500 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <g>
-    <path d="M170 20 H305 L345 55 H170 Z" fill="#d97706"/>
-    <path d="M170 68 H290 L335 105 H215 L170 68 Z" fill="#d97706"/>
-    <path d="M170 78 L215 112 V145 H170 Z" fill="#d97706"/>
-    <text x="250" y="220" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="900" fill="#64748b" letter-spacing="6">SERYVER</text>
-    <text x="250" y="268" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#94a3b8" letter-spacing="5">G &amp; G  S.A.C</text>
-  </g>
-</svg>`;
 
 export function renderTechnicalReportDocument({ report, pdfConfig = {} }) {
   if (!report || typeof report !== 'object') {
@@ -44,8 +17,9 @@ export function renderTechnicalReportDocument({ report, pdfConfig = {} }) {
   const emp = report.empresa || {};
   const cli = report.cliente || {};
 
-  const logo = safeImage(pdfConfig.logoRight) || safeImage(pdfConfig.logo);
-  const watermark = safeImage(pdfConfig.watermark);
+  const logo = safeImage(pdfConfig.logoRight) || safeImage(pdfConfig.logo) || SERYVER_FULL_LOGO_DATA_URL;
+  const rightIcon = SERYVER_ISOTIPO_DATA_URL;
+  const watermark = safeImage(pdfConfig.watermark) || SERYVER_FULL_LOGO_DATA_URL;
   const firmaEmpresa = safeImage(report.firmaEmpresa) || safeImage(pdfConfig.signature);
   const firmaCliente = safeImage(report.firmaCliente);
   const markSize = Math.min(100, Math.max(10, Number(pdfConfig.watermarkSize) || 58));
@@ -184,11 +158,10 @@ main { position: relative; z-index: 1; }
   margin-bottom: 4mm;
   break-inside: avoid;
 }
-.header-left .brand-img { max-width: 58mm; max-height: 22mm; object-fit: contain; display: block; margin-bottom: 1mm; }
-.header-left .brand-svg { width: 54mm; height: 19mm; display: block; }
+.header-left .brand-img { max-width: 56mm; max-height: 24mm; object-fit: contain; display: block; margin-bottom: 1mm; }
 .slogan { font-size: 9pt; font-weight: 700; color: #1e293b; margin: 1mm 0 0; }
 .header-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
-.right-icon-svg { width: 17mm; height: 13mm; margin-bottom: 1.5mm; }
+.right-icon-img { width: 15mm; height: 15mm; object-fit: contain; opacity: 0.45; margin-bottom: 1mm; }
 .meta-num { font-size: 9.5pt; font-weight: 800; color: #111827; }
 .meta-date { font-size: 9pt; color: #334155; margin-top: 0.5mm; }
 h1.report-title {
@@ -407,15 +380,15 @@ table.data-table tbody tr:last-child td { border-bottom: 1pt solid #64748b; }
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>${e(fileTitle)}</title><style>${css}</style></head><body>
-${hideWatermark ? '' : (watermark ? `<img class="watermark" alt="" src="${watermark}">` : WATERMARK_SVG)}
+${hideWatermark ? '' : `<img class="watermark" alt="" src="${watermark}">`}
 <main>
   <header class="doc-header">
     <div class="header-left">
-      ${logo ? `<img class="brand-img" alt="Logo SERYVER" src="${logo}">` : LEFT_LOGO_SVG}
+      <img class="brand-img" alt="Logo SERYVER" src="${logo}">
       <p class="slogan">${e(emp.eslogan || 'Portones Automáticos y estructuras metálicas')}</p>
     </div>
     <div class="header-right">
-      ${RIGHT_ICON_SVG}
+      <img class="right-icon-img" alt="" src="${rightIcon}">
       <div class="meta-num">Informe N.°: ${e(report.numero || 'SG-IT-2026-0001')}</div>
       <div class="meta-date">Fecha de Emisión: ${e(report.fechaEmision || '')}</div>
     </div>

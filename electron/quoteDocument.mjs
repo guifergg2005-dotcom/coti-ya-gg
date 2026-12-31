@@ -1,4 +1,5 @@
 import { calculateQuoteTotals, calculateSectionDisplaySubtotals, formatCurrency } from '../shared/quoteMath.mjs';
+import { SERYVER_FULL_LOGO_DATA_URL, SERYVER_ISOTIPO_DATA_URL } from '../shared/brandAssets.mjs';
 
 export const PAPER_SIZES = {
   A4: { css: '210mm 297mm', width: 210, height: 297, native: 'A4' },
@@ -31,36 +32,6 @@ const formatDescriptionHtml = (desc, e) => {
     return '<div class="desc-line">' + e(trimmed) + '</div>';
   }).join('') + '</div>';
 };
-
-const LEFT_BRAND_SVG = `<svg class="brand-left-svg" viewBox="0 0 280 78" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <path d="M8 34 L38 8 L68 34 L68 72 L58 72 L58 37 L38 20 L18 37 L18 72 L8 72 Z" fill="#d99b26"/>
-  <rect x="22" y="38" width="32" height="34" rx="2" fill="#4b4b4d"/>
-  <rect x="36" y="49" width="4" height="10" rx="1" fill="#ffffff"/>
-  <text x="78" y="27" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="800" fill="#374151" letter-spacing="0.8">PUERTAS AUTOMÁTICAS</text>
-  <line x1="78" y1="32" x2="78" y2="64" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="86" y="51" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="900" fill="#4b5563" letter-spacing="2.5">SERYVER</text>
-  <text x="86" y="63" font-family="Arial, Helvetica, sans-serif" font-size="6.7" font-weight="700" fill="#6b7280" letter-spacing="0.7">SEGURIDAD - MODERNIDAD - CONFORT</text>
-</svg>`;
-
-const RIGHT_BRAND_SVG = `<svg class="brand-right-svg" viewBox="0 0 220 76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <g transform="translate(72, 2)">
-    <path d="M8 8 H46 L58 18 H8 Z" fill="#e07a1b"/>
-    <path d="M8 21 H42 L54 31 H20 L8 21 Z" fill="#e07a1b"/>
-    <path d="M8 24 L20 33 V42 H8 Z" fill="#e07a1b"/>
-  </g>
-  <text x="110" y="57" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="900" fill="#2f3e4e" letter-spacing="3">SERYVER</text>
-  <text x="110" y="70" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="700" fill="#4b5563" letter-spacing="2.5">G &amp; G  S.A.C</text>
-</svg>`;
-
-const DEFAULT_WATERMARK_SVG = `<svg class="watermark-svg" viewBox="0 0 500 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <g>
-    <path d="M170 20 H305 L345 55 H170 Z" fill="#d97706"/>
-    <path d="M170 68 H290 L335 105 H215 L170 68 Z" fill="#d97706"/>
-    <path d="M170 78 L215 112 V145 H170 Z" fill="#d97706"/>
-    <text x="250" y="220" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="900" fill="#64748b" letter-spacing="6">SERYVER</text>
-    <text x="250" y="268" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#94a3b8" letter-spacing="5">G &amp; G  S.A.C</text>
-  </g>
-</svg>`;
 
 export function renderQuoteDocument({ quote, pdfConfig = {} }) {
   if (!quote || !Array.isArray(quote.sections) || !quote.cliente || quote.sections.some(s => !Array.isArray(s.items))) {
@@ -335,15 +306,15 @@ ${pdfConfig.tableStyle === 'zebra' ? '.items-table tbody tr:nth-child(even) { ba
 
   const leftBrandHtml = hideLeftLogo
     ? ''
-    : (logo ? '<img class="logo" alt="Logo" src="' + logo + '">' : LEFT_BRAND_SVG);
+    : '<img class="logo" alt="Logo" src="' + (logo || SERYVER_ISOTIPO_DATA_URL) + '">';
 
   const rightBrandHtml = hideRightLogo
     ? ''
-    : (logoRight ? '<img class="logo-right" alt="Logo derecho" src="' + logoRight + '">' : RIGHT_BRAND_SVG);
+    : '<img class="logo-right" alt="Logo derecho" src="' + (logoRight || SERYVER_FULL_LOGO_DATA_URL) + '">';
 
   const watermarkHtml = hideWatermark
     ? ''
-    : (watermark ? '<img class="watermark" alt="" src="' + watermark + '">' : DEFAULT_WATERMARK_SVG);
+    : '<img class="watermark" alt="" src="' + (watermark || SERYVER_FULL_LOGO_DATA_URL) + '">';
 
   const termsHtml = '<section class="terms"><h2>Condiciones comerciales</h2>' +
     String(quote.observaciones || 'Sin condiciones especificadas.')
